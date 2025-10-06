@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Абетка з кібербезпеки</title>
+<style>
+  body{
+    font-family: "Comic Sans MS", sans-serif;
+    background: #f6f9ff;
+    color:#111;
+    margin:0;
+    padding:0;
+  }
+  header{
+    background:#0b6ef6;
+    color:white;
+    padding:18px 12px;
+    text-align:center;
+  }
+  .container{
+    max-width:1024px;
+    margin:18px auto;
+    padding:12px;
+  }
+  .search-row{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    justify-content:center;
+    margin-bottom:14px;
+  }
+  input[type="text"]{
+    width:360px;
+    padding:8px 10px;
+    border-radius:8px;
+    border:1px solid #cbdcf8;
+    font-size:15px;
+  }
+  .letters {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    justify-content:center;
+    margin-bottom:16px;
+  }
+  .letter-btn{
+    background:white;
+    border:1px solid #e1e7ff;
+    padding:8px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    box-shadow:0 2px 6px rgba(11,110,246,0.06);
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:12px;
+  }
+  .term-card{
+    background:white;
+    padding:12px;
+    border-radius:10px;
+    text-align:left;
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+    border:1px solid #eef5ff;
+  }
+  .term-card:hover{ transform:translateY(-6px); box-shadow:0 10px 24px rgba(11,110,246,0.06); }
+
+  .term-title{
+    font-size:18px;
+    margin:0 0 6px 0;
+    display:flex;
+    align-items:center;
+}
+
+  .term-emoji{
+     font-size:26px;
+    }
+  .term-desc{
+      font-size:13px;
+      color:#333;
+      margin:0;
+    }
+  #term-info{
+    margin-top:18px;
+    background:#fffdf6;
+    border:1px solid #fff0c7;
+    padding:14px;
+    border-radius:10px;
+  }
+  #term-info h2{ margin:0 0 8px 0; display:flex; align-items:center; gap:10px; }
+  .big-emoji{ font-size:48px; }
+  a.more{ display:inline-block; margin-top:10px; color:#0b6ef6; text-decoration:none; }
+  footer{ text-align:center; margin:18px 0; color:#000000; font-size:13px; }
+  @media (max-width:520px){
+    input[type="text"]{ width:100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔐 Абетка з кібербезпеки</h1>
+</header>
+
+<div class="container">
+  <div class="search-row">
+    <input id="search" placeholder="Шукати термін або букву (наприклад: Фішинг, Брандмауер)..." oninput="filterTerms()" />
+  </div>
+
+  <div class="letters" id="letters"></div>
+
+  <div class="grid" id="termGrid"></div>
+
+  <div id="term-info" style="display:none;">
+    <h2><span id="info-emoji" class="big-emoji">🔍</span> <span id="info-title"></span></h2>
+    <p id="info-desc" style="font-size:15px; margin:6px 0 0 0;"></p>
+    <p id="info-explain" style="margin:8px 0 0 0; color:#333;"></p>
+    <a id="info-link" class="more" href="#" target="_blank">Дізнатися більше</a>
+  </div>
+</div>
+
+<footer><h3>Створював Єресько Даніїл, можна 10 будь ласка?</h3></footer>
+
+<script>
+
+  const terms = {
+    "antivirus": { letter: "А", title:"Антивірус", emoji:"🛡️",
+      short:"Програма, що шукає й видаляє шкідливе ПО.",
+      explain:"Простіше: Винищувач вірусів — сканує файли і видаляє те, що може зашкодити комп'ютеру.",
+      link:"https://uk.wikipedia.org/wiki/Антивірусне_програмне_забезпечення"
+    },
+    "brandmauer": { letter:"Б", title:"Брандмауер (фаєрвол)", emoji:"🚧",
+      short:"захисний бар'єр (програмний або апаратний) для комп'ютерної мережі, який контролює та фільтрує мережевий трафік. ",
+      explain:"Простіше: як двері з замком — вирішує, кому можна заходити в мережу, а кому ні.",
+      link:"https://uk.wikipedia.org/wiki/Брандмауер"
+    },
+    "virus": { letter:"В", title:"Вірус", emoji:"🦠",
+      short:"Шкідлива програма, яка має здатність до прихованого самопоширення.",
+      explain:"Простіше: програма, що копіюється й шкодить — може красти дані або ламати комп'ютер.",
+      link:"https://uk.wikipedia.org/wiki/Комп'ютерний_вірус"
+    },
+    "2fa": { letter:"Д", title:"Двофакторна автентифікація (2FA)", emoji:"🔐",
+      short:"Додатковий рівень захисту — ще один код поряд з паролем.",
+      explain:"Простіше: крім пароля тобі ще треба підтвердити вхід (смс, додаток) — так складніше вкрасти доступ.",
+      link:"https://uk.wikipedia.org/wiki/Двофакторна_автентифікація"
+    },
+    "encryption": { letter:"Е", title:"Енкрипція (шифрування)", emoji:"🔒",
+      short:"Перетворює дані так, щоб сторонні не могли їх прочитати.",
+      explain:"Простіше: як замкнути лист у коробці — тільки той, хто має ключ, може прочитати.",
+      link:"https://uk.wikipedia.org/wiki/Шифрування"
+    },
+    "ss0": { letter:"Є", title:"Єдина автентифікація (SSO)", emoji:"🔑",
+      short:"технологія, що дозволяє користувачеві отримати доступ до кількох веб-сайтів або програм, увійшовши лише один раз.",
+      explain:"Простіше: увійшов один раз — і можеш користуватись декількома сайтами без повторного логіну.",
+      link:"https://uk.wikipedia.org/wiki/Single_sign-on"
+    },
+    "journal": { letter:"Ж", title:"Журнали (логи)", emoji:"📒",
+      short:"Записи про те, що відбувалося на комп'ютері або в мережі.",
+      explain:"Простіше: як щоденник – там видно, хто і коли робив дії; корисно для розслідувань.",
+      link:"https://uk.wikipedia.org/wiki/Лог"
+    },
+    "zakhyst": { letter:"З", title:"Захист даних", emoji:"🔏",
+      short:"Правила і інструменти для збереження приватності та безпеки інформації.",
+      explain:"Простіше: як ховати важливі документи у сейф — щоб не могли взяти сторонні.",
+      link:"https://uk.wikipedia.org/wiki/Захист_інформації"
+    },
+    "iot": { letter:"І", title:"Інтернет речей (IoT)", emoji:"📶",
+      short:"Пристрої (камера, лампа), що підключені до інтернету.",
+      explain:"Простіше: «розумні» речі в домі; їх теж потрібно захищати, бо вони можуть стати входом для зловмисника.",
+      link:"https://uk.wikipedia.org/wiki/Інтернет_речей"
+    },
+    "identity": { letter:"Й", title:"Ймовірні загрози (Threats)", emoji:"⚠️",
+      short:"Різні небезпеки: віруси, фішинг, вразливості.",
+      explain:"Простіше: все, що може пошкодити комп'ютер або вкрасти дані.",
+      link:"https://uk.wikipedia.org/wiki/Кібербезпека"
+    },
+    "key": { letter:"К", title:"Ключ (криптографічний)", emoji:"🗝️",
+      short:"Секретна інформація для шифрування/розшифрування.",
+      explain:"Простіше: без ключа зашифроване повідомлення не розібрати.",
+      link:"https://uk.wikipedia.org/wiki/Криптографія"
+    },
+    "login": { letter:"Л", title:"Логін (обліковий запис)", emoji:"👤",
+      short:"Ім'я користувача та пароль для входу.",
+      explain:"Простіше: твій акаунт у сервісі — треба його охороняти, як листування в пошті.",
+      link:"https://uk.wikipedia.org/wiki/Авторизація_та_аутентифікація"
+    },
+    "malware": { letter:"М", title:"Malware (шкідливе ПО)", emoji:"💀",
+      short:"Програми, що завдають шкоди або крадуть інформацію.",
+      explain:"Простіше: всі види шкідливого ПЗ — віруси, трояни, шпигуни, руткіти тощо.",
+      link:"https://uk.wikipedia.org/wiki/Шкідливе_програмне_забезпечення"
+    },
+    "network": { letter:"Н", title:"Мережа (Network)", emoji:"🌐",
+      short:"Спосіб з'єднати комп'ютери для обміну даними.",
+      explain:"Простіше: як дороги між будинками — через них передається інформація.",
+      link:"https://uk.wikipedia.org/wiki/Комп'ютерна_мережа"
+    },
+    "oauth": { letter:"О", title:"OAuth (доступ через сторонній сервіс)", emoji:"🔗",
+      short:"Протокол для безпечної авторизації через інший сервіс.",
+      explain:"Простіше: дозволити сайту працювати з твоїм акаунтом без передачі пароля.",
+      link:"https://uk.wikipedia.org/wiki/OAuth"
+    },
+    "phishing": { letter:"Ф", title:"Фішинг", emoji:"🎣",
+      short:"Обманні листи або сайти для кражі паролів/даних.",
+      explain:"Простіше: підроблені повідомлення, які змушують ввести пароль на фейковому сайті.",
+      link:"https://uk.wikipedia.org/wiki/Фішинг"
+    },
+    "recovery": { letter:"Р", title:"Резервне копіювання (бекуп)", emoji:"💾",
+      short:"Копія файлів на випадок втрати або атаки.",
+      explain:"Простіше: роби копію важливих файлів — якщо щось зламають, повернеш дані.",
+      link:"https://uk.wikipedia.org/wiki/Резервне_копіювання"
+    },
+    "ssl": { letter:"С", title:"SSL/TLS (захищене з'єднання)", emoji:"🔐",
+      short:"Шифрує з'єднання між браузером і сайтом (https).",
+      explain:"Простіше: коли в адресному рядку є https — дані передаються безпечно.",
+      link:"https://uk.wikipedia.org/wiki/SSL"
+    },
+    "threat": { letter:"Т", title:"Троян (Trojan)", emoji:"🐴",
+      short:"Шкідлива програма, що маскується під корисну.",
+      explain:"Простіше: як кінь Троян — запущена програма робить шкоду зсередини.",
+      link:"https://uk.wikipedia.org/wiki/Троянська_програма"
+    },
+    "update": { letter:"У", title:"Оновлення (Update)", emoji:"🔄",
+      short:"Патчі та версії, що закривають вразливості.",
+      explain:"Простіше: оновлюй систему і програми — так закривають «дірки» для хакерів.",
+      link:"https://uk.wikipedia.org/wiki/Оновлення_програмного_забезпечення"
+    },
+    "hacker": { letter:"Х", title:"Хакер", emoji:"🕵️",
+      short:"особа, що намагається отримати несанкціонований доступ до комп'ютерних систем, з метою отримання секретної інформації або виявлення вразливості системи.",
+      explain:"Простіше: Обдарований програміст, ентузіаст своєї справи, прихильник свободи та відкритості інформації.",
+      link:"https://uk.wikipedia.org/wiki/Хакер"
+    },
+    "certificate": { letter:"Ц", title:"Цифровий сертифікат", emoji:"📜",
+      short:"Підтвердження, що сайт справжній.",
+      explain:"Простіше: як паспорт сайту — показує, що сайт належить тому, хто каже.",
+      link:"https://uk.wikipedia.org/wiki/Цифровий_сертифікат"
+    },
+    "cheat": { letter:"Ч", title:"Чарджбек", emoji:"💳",
+      short:"Процедура повернення грошей на вашу банківську картку, яку запускає ваш банк, якщо ви не згодні з транзакцією або не отримали товар/послугу. ",
+      explain:"Простіше: способи кражі грошей через фальшиві платежі або відмову від оплати.",
+      link:"https://uk.wikipedia.org/wiki/Возвратный_платёж"
+    },
+    "shield": { letter:"Ш", title:"Шифрування диска", emoji:"🗄️",
+      short:"Повне шифрування жорсткого диска.",
+      explain:"Простіше: якщо вкрадуть ноут — без пароля та ключа дані будуть недоступні.",
+      link:"https://uk.wikipedia.org/wiki/Шифрування_диска"
+    },
+    "shchyt": { letter:"Щ", title:"Щит (безпека на рівні ОС)", emoji:"🛡️",
+      short:"Засоби захисту всередині системи: права, політики, антивіруси.",
+      explain:"Простіше: комплекс заходів, що захищають операційну систему від атак.",
+      link:"https://uk.wikipedia.org/wiki/Кібербезпека"
+    },
+    "user": { letter:"Ю", title:"Юзер (користувач) / права доступу", emoji:"🙍",
+      short:"Хто користується системою і які має права.",
+      explain:"Простіше: не давайте адміністративні права непотрібним акаунтам — це зменшує ризик.",
+      link:"https://uk.wikipedia.org/wiki/Користувач"
+    },
+    "kernel": { letter:"Я", title:"Ядро ОС (Kernel)", emoji:"⚙️",
+      short:"Основна частина операційної системи.",
+      explain:"Простіше: контролює доступ до обладнання — якщо ядро заражене, система в небезпеці.",
+      link:"https://uk.wikipedia.org/wiki/Ядро_операційної_системи"
+    }
+  };
+
+  const termGrid = document.getElementById('termGrid');
+  const lettersDiv = document.getElementById('letters');
+  const allKeys = Object.keys(terms);
+
+  const lettersSet = [...new Set(allKeys.map(k => terms[k].letter))].sort((a,b)=> a.localeCompare(b,'uk'));
+  lettersSet.unshift("Усі");
+
+  function renderLetters(){
+    lettersDiv.innerHTML = "";
+    lettersSet.forEach(l=>{
+      const btn = document.createElement('button');
+      btn.className="letter-btn";
+      btn.textContent = l;
+      btn.onclick = ()=>{ filterByLetter(l); };
+      lettersDiv.appendChild(btn);
+    });
+  }
+
+  function renderGrid(filteredKeys){
+    termGrid.innerHTML = "";
+    filteredKeys.forEach(key=>{
+      const t = terms[key];
+      const card = document.createElement('div');
+      card.className = "term-card";
+      card.onclick = ()=> showTerm(key);
+      card.innerHTML = `
+        <div class="term-title"><span class="term-emoji">${t.emoji}</span><strong>${t.title}</strong></div>
+        <p class="term-desc">${t.short}</p>
+      `;
+      termGrid.appendChild(card);
+    });
+  }
+
+  function filterByLetter(letter){
+    document.getElementById('search').value = "";
+    if(letter === "Усі"){
+      renderGrid(allKeys);
+    } else {
+      const keys = allKeys.filter(k => terms[k].letter === letter);
+      renderGrid(keys);
+    }
+    document.getElementById('term-info').style.display = 'none';
+  }
+
+  function showTerm(key){
+    const t = terms[key];
+    document.getElementById('info-emoji').textContent = t.emoji;
+    document.getElementById('info-title').textContent = t.title + " ("+t.letter+")";
+    document.getElementById('info-desc').textContent = t.short;
+    document.getElementById('info-link').href = t.link;
+    document.getElementById('term-info').style.display = 'block';
+    document.getElementById('term-info').scrollIntoView({behavior:"smooth", block:"center"});
+  }
+
+  function filterTerms(){
+    const q = document.getElementById('search').value.trim().toLowerCase();
+    if(!q){
+      renderGrid(allKeys);
+      return;
+    }
+    const filtered = allKeys.filter(k=>{
+      const t = terms[k];
+      return t.title.toLowerCase().includes(q) || t.short.toLowerCase().includes(q) || t.explain.toLowerCase().includes(q) || t.letter.toLowerCase().includes(q);
+    });
+    renderGrid(filtered);
+    document.getElementById('term-info').style.display = 'none';
+  }
+
+  renderLetters();
+  renderGrid(allKeys);
+</script>
+</body>
+</html>
